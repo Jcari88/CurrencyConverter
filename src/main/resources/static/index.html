@@ -219,7 +219,9 @@
 
         try {
             const response = await fetch(`/api/convert?from=${from}&to=${to}&amount=${amount}`);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            if (!response.ok){
+                throw new Error(`HTTP ${response.status}`);
+            }
             const converted = await response.json();
             resultDiv.innerHTML = `${amount.toLocaleString()} ${from} = <strong>${converted.toFixed(2)}</strong> ${to}`;
         } catch (error) {
@@ -227,7 +229,6 @@
             console.error(error);
         }
     }
-
 </script>
 
 </body>
