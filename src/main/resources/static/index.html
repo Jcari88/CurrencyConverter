@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Currency Converter</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg,dodgerblue 0%, skyblue 50%, lightblue 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            color: blue
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            width: 400px;
+            text-align: center;
+        }
+        h1 {
+            margin-bottom: 30px;
+            color: black;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        .currencies {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .arrow {
+            font-size: 46px;
+            color: dodgerblue;
+            font-weight: bold;
+        }
+        button {
+            background-color: dodgerblue;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background-color: dodgerblue;
+        }
+        #result {
+            margin-top: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: black
+        }
+        .loading {
+            color: dodgerblue;
+            font-style: italic;
+        }
+
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Currency Converter</h1>
+
+    <input type="number" id="amount" placeholder="Enter amount" value="100" step="any">
+
+    <div class="currencies">
+        <select id="from"></select>
+        <span class="arrow">➔</span>
+        <select id="to"></select>
+    </div>
+
+    <button onclick="convert()">Convert</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    const fromSelect = document.getElementById('from');
+    const toSelect = document.getElementById('to');
+    const resultDiv = document.getElementById('result');
+
+    const currencies = {
+        "AUD": "Australian Dollar",
+        "BGN": "Bulgarian Lev",
+        "BRL": "Brazilian Real",
+        "CAD": "Canadian Dollar",
+        "CHF": "Swiss Franc",
+        "CNY": "Chinese Renminbi Yuan",
+        "CZK": "Czech Koruna",
+        "DKK": "Danish Krone",
+        "EUR": "Euro",
+        "GBP": "British Pound",
+        "HKD": "Hong Kong Dollar",
+        "HUF": "Hungarian Forint",
+        "IDR": "Indonesian Rupiah",
+        "ILS": "Israeli New Sheqel",
+        "INR": "Indian Rupee",
+        "ISK": "Icelandic Króna",
+        "JPY": "Japanese Yen",
+        "KRW": "South Korean Won",
+        "MXN": "Mexican Peso",
+        "MYR": "Malaysian Ringgit",
+        "NOK": "Norwegian Krone",
+        "NZD": "New Zealand Dollar",
+        "PHP": "Philippine Peso",
+        "PLN": "Polish Złoty",
+        "RON": "Romanian Leu",
+        "SEK": "Swedish Krona",
+        "SGD": "Singapore Dollar",
+        "THB": "Thai Baht",
+        "TRY": "Turkish Lira",
+        "USD": "United States Dollar",
+        "ZAR": "South African Rand"
+    };
+
+    const sortedCodes = Object.keys(currencies).sort();
+    const fullTexts = {};
+    sortedCodes.forEach(currencyCode => {
+        fullTexts[currencyCode] = `${currencyCode} - ${currencies[currencyCode]}`;
+    });
+
+    function alphabetize(selectElement) {
+        const currentValue = selectElement.value;
+        selectElement.innerHTML = '';
+        sortedCodes.forEach(currencyCode => {
+            const option = new Option(fullTexts[currencyCode], currencyCode);
+            selectElement.add(option);
+        });
+        selectElement.value = currentValue || 'USD';
+    }
+
+    alphabetize(fromSelect);
+    alphabetize(toSelect);
+    fromSelect.value = "USD";
+    toSelect.value = "EUR";
+
+    function showOnlyCurrencyCode(selectElement) {
+        if (selectElement.value && selectElement.selectedIndex >= 0) {
+            selectElement.options[selectElement.selectedIndex].text = selectElement.value;
+        }
+    }
+
+    function prepareDropdown(selectElement) {
+        alphabetize(selectElement);
+
+        const selectedCode = selectElement.value;
+        if (selectedCode) {
+            for (let i = 0; i < selectElement.options.length; i++) {
+                if (selectElement.options[i].value === selectedCode) {
+                    const selectedOption = selectElement.options[i];
+                    selectedOption.disabled = true;
+                    selectElement.remove(i);
+                    selectElement.insertBefore(selectedOption, selectElement.firstChild);
+                    break;
+                }
+            }
+        }
+    }
+
+    showOnlyCurrencyCode(fromSelect);
+    showOnlyCurrencyCode(toSelect);
+
+    fromSelect.addEventListener('mousedown', () => prepareDropdown(fromSelect));
+    toSelect.addEventListener('mousedown', () => prepareDropdown(toSelect));
+
+    fromSelect.addEventListener('blur', () => showOnlyCurrencyCode(fromSelect));
+    toSelect.addEventListener('blur', () => showOnlyCurrencyCode(toSelect));
+
+    fromSelect.addEventListener('change',  function(){
+        // convert();
+        showOnlyCurrencyCode(fromSelect);
+        preventSameCurrency();
+    });
+
+    toSelect.addEventListener('change',  function(){
+        // convert();
+        showOnlyCurrencyCode(toSelect);
+        preventSameCurrency();
+    });
+
+    function preventSameCurrency() {
+        if (fromSelect.value === toSelect.value) {
+            const temp = fromSelect.value;
+            fromSelect.value = toSelect.value;
+            toSelect.value = temp;
+        }
+    }
+
+    async function convert() {
+        const amountInput = document.getElementById('amount');
+        const amount = parseFloat(amountInput.value);
+        const from = fromSelect.value;
+        const to = toSelect.value;
+
+        if (!amount || amount < 0) {
+            resultDiv.innerHTML = "Please enter a valid amount";
+            return;
+        }
+
+        if (from === to) {
+            resultDiv.innerHTML = `${amount.toLocaleString()} ${from} = <strong>${amount.toLocaleString()}</strong> ${to}`;
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/convert?from=${from}&to=${to}&amount=${amount}`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const converted = await response.json();
+            resultDiv.innerHTML = `${amount.toLocaleString()} ${from} = <strong>${converted.toFixed(2)}</strong> ${to}`;
+        } catch (error) {
+            resultDiv.innerHTML = "Error: Could not convert currency";
+            console.error(error);
+        }
+    }
+
+</script>
+
+</body>
+</html>
